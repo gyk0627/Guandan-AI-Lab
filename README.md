@@ -175,6 +175,7 @@ GuanDan-AI-Lab/
 | 术语对照 | [docs/GLOSSARY.md](docs/GLOSSARY.md) |
 | 硬件选型与租用方案 | [docs/HARDWARE.md](docs/HARDWARE.md)、[docs/RENT_PLAN.md](docs/RENT_PLAN.md) |
 | 论文初稿与数字来源 | [docs/paper/draft.md](docs/paper/draft.md)、[docs/paper/NUMBERS.md](docs/paper/NUMBERS.md) |
+| 最近一次交接（v1.1 发布） | [docs/SESSION_2026-11-05.md](docs/SESSION_2026-11-05.md) |
 | 改动历史 | [CHANGELOG.md](CHANGELOG.md) |
 
 ## 路线图
