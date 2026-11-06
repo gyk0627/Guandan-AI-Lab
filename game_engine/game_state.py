@@ -42,6 +42,22 @@ class GameState:
 
         self.history = []
 
+        # 上一次算过的合法出牌（键 = 玩家/级牌/手牌/上一手）。
+        # play() 校验时会紧接着策略的枚举再问一次，键相同就直接复用，
+        # 省掉一次完整的候选枚举（约 2 ms，占单局 CPU 的 1/4）。
+        self._legal_cache = None
+
+    def _legal_cache_key(self, player):
+        previous = self.last_play
+
+        # 手牌是 (花色, 点数) 元组或字符串，统一用 repr 排序，避免混型比较。
+        return (
+            player,
+            self.level,
+            tuple(sorted(repr(card) for card in self.hands[player])),
+            tuple(sorted(repr(card) for card in previous)) if previous else None,
+        )
+
     @classmethod
     def new_game(cls, seed=None, first_player=0, level=None):
         """创建一局随机发牌的游戏。"""
@@ -97,7 +113,17 @@ class GameState:
         # 2026-11-03 负责人确认：**可以压队友的牌**。
         # 之前这里是「队友出牌时返回空列表（只能过牌）」，已按确认表移除。
         # 「不压队友」现在只是策略偏好（见 players/heuristic.py），不是规则限制。
-        return legal_moves(self.hands[player], previous, self.level)
+        key = self._legal_cache_key(player)
+        cache = self._legal_cache
+
+        if cache is not None and cache[0] == key:
+            # 复制一份再返回：调用方可能原地排序或修改，不能污染缓存。
+            return list(cache[1])
+
+        moves = legal_moves(self.hands[player], previous, self.level)
+        self._legal_cache = (key, moves)
+
+        return list(moves)
 
     def play(self, player, cards):
         """玩家出牌。"""

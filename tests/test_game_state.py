@@ -219,3 +219,66 @@ def test_level_is_passed_to_legal_moves():
     game.last_play = ["A"]
 
     assert game.get_legal_moves(0) == [["2"]]
+
+
+def test_legal_moves_are_cached_for_the_same_state(monkeypatch):
+    """同一局面连问两次只枚举一次（play() 校验会紧接着策略再问一次）。"""
+
+    import game_engine.game_state as game_state_module
+
+    calls = {"count": 0}
+    original = game_state_module.legal_moves
+
+    def counting(hand, previous=None, level=None):
+        calls["count"] += 1
+        return original(hand, previous, level)
+
+    monkeypatch.setattr(game_state_module, "legal_moves", counting)
+
+    game = GameState.new_game(seed=11, level=2)
+
+    first = game.get_legal_moves()
+    second = game.get_legal_moves()
+
+    assert calls["count"] == 1
+    assert first == second
+    assert first
+
+
+def test_legal_moves_cache_is_invalidated_by_a_play(monkeypatch):
+    """出牌之后手牌和上一手都变了，必须重新枚举。"""
+
+    import game_engine.game_state as game_state_module
+
+    calls = {"count": 0}
+    original = game_state_module.legal_moves
+
+    def counting(hand, previous=None, level=None):
+        calls["count"] += 1
+        return original(hand, previous, level)
+
+    monkeypatch.setattr(game_state_module, "legal_moves", counting)
+
+    game = GameState.new_game(seed=12, level=2)
+    moves = game.get_legal_moves()
+    game.play(game.current_player, moves[0])
+
+    game.get_legal_moves()
+
+    assert calls["count"] == 2
+
+
+def test_legal_moves_cache_is_not_corrupted_by_the_caller():
+    """调用方改返回值不能污染缓存。"""
+
+    game = GameState.new_game(seed=13, level=2)
+
+    first = game.get_legal_moves()
+    expected = [list(move) for move in first]
+
+    first.clear()
+    first.append(["不改", "缓存"])
+
+    second = game.get_legal_moves()
+
+    assert [list(move) for move in second] == expected
