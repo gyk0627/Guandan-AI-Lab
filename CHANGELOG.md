@@ -16,8 +16,11 @@
 batch/train-profile）及采样器、`game_engine/`、`players/`、`training/`、`evaluation/head_to_head.py`、
 `evaluation/benchmark_v1_baseline.json`、`docs/HARDWARE.md`、`models/bc_games_20261103_v3.pt`、`training/data/games_20261103_v3.npz`。
 **为什么**：服务器到货时要在那台机器上直接跑同一套基准，单独拷过去最容易漏文件（尤其 `evaluation/head_to_head.py` 和模型）。
+**双击即用**：`run_benchmark.bat` 检测到没有 `.venv` 时会自己用系统 Python 建 `.venv`、`pip install -r requirements.txt`（失败会清掉半成品并提示）；不带参数默认跑 `run --preset standard --compare auto`，带 `--preset quick` 这类选项时自动补上 `run` 子命令（第一版漏了这一步，`run_benchmark.bat --preset quick` 会报 `invalid choice: 'quick'`，已修）。
 **验证**：解压到干净目录实跑 `list`、`run --preset quick`、`run --preset custom --modules train`、
-`scaling --configs 1 --games 4`、`compare` 全部通过；新增 `tests/test_benchmark_package.py` 3 条；测试 472 → **475**。
+`scaling --configs 1 --games 4`、`compare` 全部通过；另在干净解压目录实测 `run_benchmark.bat --preset quick`（挂已有 venv）、
+`run_benchmark.bat list`、以及空目录下 `run_benchmark.bat list` 自动建 venv + 装 numpy（真实 pip，走镜像；沙箱内 ensurepip 被拦，属环境限制）。
+新增 `tests/test_benchmark_package.py` 3 条（含 launcher 自举与参数补全断言）；测试 472 → **475**。
 
 ---
 

@@ -66,5 +66,12 @@ def test_build_writes_a_zip_with_readme_requirements_and_ascii_launcher(workdir)
     # .bat 必须是纯 ASCII + CRLF（LF 的批处理在 cmd 下会被拆错）
     assert b"\r\n" in launcher
     assert all(byte < 128 for byte in launcher)
+    # 双击即用：缺 venv 时自己建、自己装依赖；不带参数默认跑 standard 并对比基线；
+    # 带 --preset quick 这类选项时自动补上 run 子命令
+    assert b"python -m venv .venv" in launcher
+    assert b"pip install -r requirements.txt" in launcher
+    assert b"run --preset standard --compare auto" in launcher
+    assert b"%~dp0" in launcher
+    assert b":prepend_run" in launcher
     assert "python -m tools.benchmark" in readme
     assert "quick" in readme and "scaling" in readme

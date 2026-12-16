@@ -61,12 +61,55 @@ rem   run_benchmark.bat --preset quick
 rem   run_benchmark.bat --preset standard --compare auto
 setlocal
 cd /d "%~dp0"
+
 if not exist ".venv\Scripts\python.exe" (
-  echo [ERROR] Python venv not found. Create one first: python -m venv .venv
-  pause
-  exit /b 1
+  echo [setup] No .venv found here. Creating one with the system Python...
+  where python >nul 2>nul
+  if errorlevel 1 (
+    echo [ERROR] Python not found in PATH. Install Python 3.13 first: https://www.python.org/downloads/
+    pause
+    exit /b 1
+  )
+  python -m venv .venv
+  if errorlevel 1 (
+    echo [ERROR] Could not create .venv. Is Python 3.13 installed correctly?
+    if exist ".venv" rmdir /s /q ".venv"
+    pause
+    exit /b 1
+  )
+  echo [setup] Installing numpy and torch into .venv, first time may take a few minutes...
+  ".venv\Scripts\python.exe" -m pip install --upgrade pip >nul 2>nul
+  ".venv\Scripts\python.exe" -m pip install -r requirements.txt
+  if errorlevel 1 (
+    echo [ERROR] pip install failed. Check network or proxy, then run this bat again.
+    echo [HINT] For a GPU torch build on Windows, see https://pytorch.org/get-started/locally/
+    if exist ".venv" rmdir /s /q ".venv"
+    pause
+    exit /b 1
+  )
 )
+
+rem no args: run the standard suite and compare with the baseline
+if "%~1"=="" goto :default
+
+rem first arg starts with '-': treat everything as options to "run"
+set "FIRST=%~1"
+if "%FIRST:~0,1%"=="-" goto :prepend_run
+goto :passthrough
+
+:default
+".venv\Scripts\python.exe" -X utf8 -u -m tools.benchmark run --preset standard --compare auto
+goto :done
+
+:prepend_run
+".venv\Scripts\python.exe" -X utf8 -u -m tools.benchmark run %*
+goto :done
+
+:passthrough
 ".venv\Scripts\python.exe" -X utf8 -u -m tools.benchmark %*
+goto :done
+
+:done
 echo.
 echo Done. Press any key to close.
 pause
@@ -110,7 +153,10 @@ python -m tools.benchmark scaling --configs 1,2,4,7,14,28,56,112 --games 60
 python -m tools.benchmark roofline
 ```
 
-Windows：建好 `.venv` 后双击 `run_benchmark.bat`（或 `.venv\\Scripts\\python.exe -X utf8 -m tools.benchmark ...`）。
+Windows：**双击 `run_benchmark.bat` 就行**——第一次它会自动用系统 Python 建 `.venv`、装 `requirements.txt`（numpy + torch，可能要几分钟），之后直接跑。
+不带参数时默认跑 `run --preset standard --compare auto`（约 3 分钟，算完自动和基线对比）；
+想跑别的就带参数：`run_benchmark.bat --preset quick`、`run_benchmark.bat scaling --configs 1,2,4,7,14,28,56,112 --games 60`。
+前提是这台机器上装有 Python 3.13（命令 `python` 可用）；没有的话先装：https://www.python.org/downloads/
 
 ## 三、预设与子命令
 

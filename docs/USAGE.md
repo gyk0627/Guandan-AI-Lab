@@ -281,6 +281,8 @@ exe 内是启发式 AI；神经网络策略需要 PyTorch，不打包。
 ```
 
 解压后进入 `GuanDan-Benchmark\`，`run_benchmark.bat` 或 `python -m tools.benchmark …` 都能直接跑，不依赖仓库其它目录。
+**Windows 直接双击 `run_benchmark.bat`**：第一次会自动用系统 Python 建 `.venv`、装 `requirements.txt`（需 `python` 命令可用，Python 3.13）；
+不带参数默认跑 `standard` 并自动对比基线；`run_benchmark.bat --preset quick` 跑快速档（选项会自动补上 `run` 子命令）。
 目标机器需要 Python 3.13 + numpy + torch（见包内 `requirements.txt`）；有 CUDA 自动用 GPU，没有则 CPU 可跑（推理模块会慢很多）。
 包内不含 `interface/`、`replay/`、测试与打包/发布脚本；数据与模型都在包里，`train` 模块可直接用。
 
