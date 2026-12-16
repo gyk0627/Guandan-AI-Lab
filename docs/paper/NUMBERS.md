@@ -230,7 +230,9 @@ $PY = ".\.venv\Scripts\python.exe"
 | GPU 156,937 决策/秒 | batch = 64 | `E01` |
 | 单核 1000 万局 ≈ 964 h | 端到端；随机 278 h、启发式 531 h | `E01` |
 
-> 复现：`& $PY -X utf8 tools\speed_test.py`、`tools\benchmark_throughput.py`、`tools\train_speed.py`（具体入口见 E01）。
+> 复现（2026-12-17 起统一入口）：`& $PY -X utf8 -m tools.benchmark run --preset standard`（吞吐 / 导出 / 流水线）、
+> `-m tools.benchmark train-profile`（训练逐轮）、`-m tools.benchmark scaling`（并行扩展）。
+> 本文表格里的旧命令名是 E01/E08/E16 当时的写法；旧脚本 `speed_test.py`、`benchmark_throughput.py` 已删除，详见 E22「清理（2026-12-17）」。
 
 ### H.2 并行（E08/E16）
 

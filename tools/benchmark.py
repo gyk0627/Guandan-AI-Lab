@@ -10,6 +10,7 @@
     python -m tools.benchmark roofline                  # 算力/带宽上限
     python -m tools.benchmark dataloading               # 组批是否能并行
     python -m tools.benchmark batch                     # batch 大小消融
+    python -m tools.benchmark train-profile             # 训练逐轮计时（数据/计算/显存拆分）
     python -m tools.benchmark list                      # 看看有哪些东西
 
 报告统一写成 `evaluation/bench_<预设>_<时间>.json`，字段：
@@ -71,6 +72,7 @@ DELEGATES = {
     "roofline": ("tools.roofline_probe", "算力与带宽上限：GEMM TFLOPS、拷贝 GB/s、脊点"),
     "dataloading": ("tools.dataloading_test", "组批并行：同步 vs 预取，判断数据准备是否卡 GPU"),
     "batch": ("tools.batch_ablation", "batch 大小消融：吞吐与验证一致率的取舍"),
+    "train-profile": ("tools.train_speed", "训练逐轮计时：每轮 数据/计算/显存 拆分（真跑 N 轮）"),
 }
 
 
@@ -389,7 +391,7 @@ def cmd_list(args) -> int:
     print(f"  {'run':<12}跑综合测试（--preset quick|standard|full，或 --modules 自定义）")
     print(f"  {'compare':<12}两份报告逐项对比（认 v1 / v2 两种格式）")
     for name, (_, description) in DELEGATES.items():
-        print(f"  {name:<12}{description}")
+        print(f"  {name:<14}{description}")
     print(f"  {'list':<12}列出预设与子命令（就是本命令）")
     print()
     print(f"报告目录：{OUT_DIR}")

@@ -81,33 +81,33 @@ git clone <repo> && cd GuanDan-AI-Lab
 python -m venv .venv && . .venv/bin/activate
 pip install torch numpy          # CUDA 版按平台指引
 
-# 1. 机器基准（约 2 分钟）——记录 JSON，便于与笔记本对比
-python -m tools.benchmark_suite
+# 1. 机器基准（约 3 分钟）——记录 JSON，便于与笔记本对比
+python -m tools.benchmark run --preset standard --compare evaluation/benchmark_v1_baseline.json
 
 # 2. ★核心：CPU 扩展性（约 10 分钟）
-python -m tools.scaling_test --configs 1,2,4,8,16,32 --games 60
+python -m tools.benchmark scaling --configs 1,2,4,8,16,32 --games 60
 # 看"局/秒"在哪一档拐平：
 #   32 档仍在涨  -> CPU 不够，生产机考虑 64 核
 #   16~24 拐平且 GPU 使用率高 -> 32 核足够，钱花在卡上
 
 # 3. 训练侧确认（batch 放大 + launch 开销）
-python -m tools.roofline_probe
+python -m tools.benchmark roofline
 
 # 4. 数据管线实测（生成→导出）
-python -m tools.speed_test --games 500
+python -m tools.benchmark run --preset standard --modules cpu,export,pipeline
 ```
 
 **判断标准**（来自实测）：
 
-- scaling 拐点 < 核数 → 再加核无用；
-- `roofline_probe` 里步时随 batch 不变 → 仍是 launch 瓶颈，
+- `tools.benchmark scaling` 的拐点 < 核数 → 再加核无用；
+- `tools.benchmark roofline` 里步时随 batch 不变 → 仍是 launch 瓶颈，
   上线前先做 batch 512 / CUDA Graphs；
-- `speed_test` 的导出速度若明显低于 440 样本/秒 → 数据盘或 CPU 有问题。
+- `tools.benchmark run --modules export` 的导出速度若明显低于 440 样本/秒 → 数据盘或 CPU 有问题。
 
 ---
 
 ## 五、租用建议一句话总结
 
 > **先租"1×4090 + 32 vCPU + 64GB + 1TB NVMe"跑两天（约两三百元），
-> 用 `scaling_test` 找到拐点，再决定长期机器要不要上 64 核。
+> 用 `tools.benchmark scaling` 找到拐点，再决定长期机器要不要上 64 核。
 > 卡不用买贵的，先把 batch 和 CUDA Graphs 优化了，再来评估是否换卡。**

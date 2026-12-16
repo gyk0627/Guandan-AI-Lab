@@ -1055,8 +1055,19 @@ v2 报告因为预热、采样窗口、字段一致，比 v1 时期更适合跨�
 3. `quick` 的推理每档只测 0.4 秒（batch 1 约 1,050 次），是短窗口；
    更稳的数字看 `standard`（每档 1.0 秒）或 `full`（每档 2.0 秒）。v1 基线是每档 1.0 秒，两次口径不完全一样。
 4. `compare` 只比字段名完全相同的项；旧报告缺字段就直接跳过，所以"没报变慢"不等于"所有指标都没变"。
-5. 委托子命令 `scaling` / `roofline` / `dataloading` / `batch` 只是转调旧脚本，报告格式仍是旧的（没有 v2 外壳），
-   不经过 `run` 的预设与预热。
+5. 委托子命令 `scaling` / `roofline` / `dataloading` / `batch` / `train-profile` 只是转调各实现模块，
+   报告格式仍是旧的（没有 v2 外壳），不经过 `run` 的预设与预热。
+
+**清理（2026-12-17）**：E22 落地后 `tools/` 里仍留着被统一入口覆盖的旧脚本，容易让人跑错口径。
+本次删除 `tools/speed_test.py`、`tools/benchmark_throughput.py`、`tools/gpu_probe.py`
+以及根目录 `run_speed_test.bat`、`run_train_speed.bat`；保留的五个实现模块
+（`scaling_test.py` / `roofline_probe.py` / `dataloading_test.py` / `batch_ablation.py` / `train_speed.py`）
+和 `benchmark_suite.py` 引擎仍在 `tools/` 下，日常只从 `tools.benchmark` 进。
+删前确认过没有任何测试或脚本 import 那三个被删模块；`tests/test_benchmark_cli.py` 新增
+`test_delegates_point_to_the_surviving_modules` 锁住委托映射（scaling→scaling_test、roofline→roofline_probe、
+dataloading→dataloading_test、batch→batch_ablation、train-profile→train_speed）。带「已合并」提示的
+`benchmark_throughput.py` 与 `speed_test.py` 入口已随文件一起消失，不再有"旧命令仍可用"的兼容层。
+上面 E16–E18、E20 里出现的旧命令名是当时的历史记录，未改写。
 
 ---
 

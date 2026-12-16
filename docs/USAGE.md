@@ -260,11 +260,17 @@ exe 内是启发式 AI；神经网络策略需要 PyTorch，不打包。
 委托子命令（延迟加载，参数原样透传）：
 
 ```powershell
-& .\.venv\Scripts\python.exe -X utf8 -m tools.benchmark scaling --help      # CPU 并行扩展性
-& .\.venv\Scripts\python.exe -X utf8 -m tools.benchmark roofline --help     # 算力/带宽 roofline
-& .\.venv\Scripts\python.exe -X utf8 -m tools.benchmark dataloading --help  # 组批并行
-& .\.venv\Scripts\python.exe -X utf8 -m tools.benchmark batch --help        # batch 大小消融
+& .\.venv\Scripts\python.exe -X utf8 -m tools.benchmark scaling --help        # CPU 并行扩展性
+& .\.venv\Scripts\python.exe -X utf8 -m tools.benchmark roofline --help       # 算力/带宽 roofline
+& .\.venv\Scripts\python.exe -X utf8 -m tools.benchmark dataloading --help    # 组批并行
+& .\.venv\Scripts\python.exe -X utf8 -m tools.benchmark batch --help          # batch 大小消融
+& .\.venv\Scripts\python.exe -X utf8 -m tools.benchmark train-profile --help  # 训练逐轮计时（数据/计算/显存拆分）
 ```
+
+> 2026-12-17 清理：被本入口覆盖的 `speed_test.py`、`benchmark_throughput.py`、`gpu_probe.py`
+> 及 `run_speed_test.bat` / `run_train_speed.bat` 已删除；`scaling_test.py` / `roofline_probe.py` /
+> `dataloading_test.py` / `batch_ablation.py` / `train_speed.py` 是上面委托子命令的实现模块，
+> `benchmark_suite.py` 是 `run` 五项模块的引擎——它们仍在 `tools/` 下，但**日常只从 `tools.benchmark` 进**。
 
 ## 9. 常见报错
 

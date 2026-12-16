@@ -7,6 +7,29 @@
 
 ---
 
+## 2026-12-17 — 工具：清理零散的测速脚本，统一从 tools.benchmark 进
+
+**改了什么**：删掉被统一入口覆盖的 5 个文件——`tools/speed_test.py`、`tools/benchmark_throughput.py`、
+`tools/gpu_probe.py`、根目录 `run_speed_test.bat`、`run_train_speed.bat`；`train_speed.py` 保留
+（逐轮 数据/计算/显存 拆分别处没有），改由 `tools.benchmark train-profile` 委托调用。
+`tools/benchmark.py` 的 `DELEGATES` 增加 `train-profile`，`list` 一并列出五个委托子命令。
+
+**为什么**：E22 已把入口统一了，但旧脚本还躺在 `tools/` 和根目录里，文档里也还留着旧命令，
+容易跑错口径；`gpu_probe.py` 已无任何引用。
+
+**没删什么**：`scaling_test.py` / `roofline_probe.py` / `dataloading_test.py` / `batch_ablation.py` /
+`train_speed.py` 是委托子命令背后的实现，`benchmark_suite.py` 是 `run` 五项模块的引擎，
+`gpu_metrics.py` / `resource_sampler.py` / `_sampler.ps1` / `_gpu_engine.ps1` 是采样辅助，全部保留。
+
+**文档**：`docs/USAGE.md` 第 8 节补 `train-profile` 与清理说明；`docs/HARDWARE.md`、`docs/RENT_PLAN.md`
+的命令改成统一入口；`docs/EXPERIMENTS.md` E22 补「清理（2026-12-17）」；`docs/SESSION_2026-11-04.md` 表下加注；
+README 测试数同步。
+
+**测试**：新增 `tests/test_benchmark_cli.py::test_delegates_point_to_the_surviving_modules`
+（5 个委托各指向存在的模块、`list` 全部列出）；测试 471 → **472**。
+
+---
+
 ## 未发布（2026-11-06）— 引擎：合法出牌缓存
 
 **改了什么**：`GameState.get_legal_moves()` 加一层「最近一次局面」缓存，

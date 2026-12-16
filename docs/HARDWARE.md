@@ -66,8 +66,9 @@
 
 ### 系统盘 1TB / Ubuntu 24.04 —— ✅ 没问题
 
-注意：Ubuntu 上需要重新验证 `tools/_sampler.ps1`（那是 Windows PowerShell 专用），
-届时应换成 `nvidia-smi` + `/proc` 采样的 Linux 版本，否则基准工具无法跨平台对比。
+注意：`tools/_sampler.ps1` 是 Windows PowerShell 专用；Linux 上基准工具会自动改走
+`tools/resource_sampler.py`（读 `/proc` + `nvidia-smi`）。到货后先跑一次
+`tools.benchmark run --preset quick`，确认资源采样有数、没有报错。
 
 ---
 
@@ -87,17 +88,20 @@
 ## 四、到货（或租到）第一天的验收流程
 
 ```bash
-# 1. 机器性能基准（约 2 分钟）
-python -m tools.benchmark_suite            # 记录 JSON，与 evaluation/benchmark_v1_baseline.json 对比
+# 0. 统一入口（2026-12-17 起旧脚本已清理，全部从这里进）
+python -m tools.benchmark list
+
+# 1. 机器性能基准（约 10 分钟）——记录 JSON，与 evaluation/benchmark_v1_baseline.json 对比
+python -m tools.benchmark run --preset full --compare evaluation/benchmark_v1_baseline.json
 
 # 2. CPU 扩展性（关键：决定该开多少进程/该买多少核）
-python -m tools.scaling_test --configs 1,2,4,8,16,32 --games 60
+python -m tools.benchmark scaling --configs 1,2,4,8,16,32 --games 60
 
-# 3. 训练扩展性（batch 扫描，确认 launch 开销是否随卡变好）
-python -m tools.roofline_probe
+# 3. 训练侧确认（算力 vs 带宽 vs launch 开销）
+python -m tools.benchmark roofline
 
-# 4. 数据管线吞吐（生成 → 导出 的实际配比）
-python -m tools.speed_test --games 500
+# 4. 数据管线吞吐（生成 → 导出 的实际配比，含端到端）
+python -m tools.benchmark run --preset standard --modules cpu,export,pipeline
 ```
 
 验收判据：
@@ -159,6 +163,6 @@ python -m tools.speed_test --games 500
 
 **上机后要跑的三件事**（判据沿用第四节）：
 
-1. `python -m tools.scaling_test --configs 1,2,4,8,16,32,64 --games 60` —— 找并行拐点，决定开多少进程；
+1. `python -m tools.benchmark scaling --configs 1,2,4,8,16,32,64 --games 60` —— 找并行拐点，决定开多少进程；
 2. `python -m tools.benchmark run --preset standard --compare auto` —— 与本机基线比，确认没买错；
 3. 8 卡一起跑一次自我对弈，看是否出现显存/带宽争用（单卡只需 0.34GB，理论无争用）。

@@ -135,8 +135,31 @@ def test_load_report_accepts_v1_and_v2():
 def test_list_command_prints_presets(capsys):
     assert benchmark.main(["list"]) == 0
     output = capsys.readouterr().out
-    for keyword in ("quick", "standard", "full", "compare", "roofline"):
+    for keyword in ("quick", "standard", "full", "compare", "roofline", "train-profile"):
         assert keyword in output
+
+
+def test_delegates_point_to_the_surviving_modules(capsys):
+    """旧脚本已清理：剩下的五个委托子命令各指一个真实存在的实现模块。
+
+    2026-12-17 删掉了被统一入口覆盖的 speed_test / benchmark_throughput / gpu_probe；
+    train_speed 不能删（逐轮 数据/计算/显存 拆分别处没有），改为 train-profile 委托子命令。
+    """
+    expected = {
+        "scaling": "scaling_test",
+        "roofline": "roofline_probe",
+        "dataloading": "dataloading_test",
+        "batch": "batch_ablation",
+        "train-profile": "train_speed",
+    }
+    assert set(benchmark.DELEGATES) == set(expected)
+    tools_dir = Path(__file__).resolve().parents[1] / "tools"
+    for command, module_name in expected.items():
+        assert (tools_dir / f"{module_name}.py").exists(), f"{command} 指向的 {module_name}.py 不存在"
+    assert benchmark.main(["list"]) == 0
+    output = capsys.readouterr().out
+    for command in expected:
+        assert command in output
 
 
 def test_custom_preset_needs_modules(capsys):
