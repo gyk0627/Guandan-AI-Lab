@@ -7,6 +7,20 @@
 
 ---
 
+## 2026-12-17（工具）— 性能测试工具包打成独立压缩包
+
+**改了什么**：新增 `tools/package_benchmark.py`，把测速工具连同它依赖的引擎、模型、数据、基线打成一个 zip：
+`dist\GuanDan-Benchmark-v1.zip`（**83.6 MB、45 个文件**，含训练数据与模型；也可用 `--no-data --no-model` 出轻量版）。
+包内自带 `README.md`、`requirements.txt`、`run_benchmark.bat`（纯 ASCII + CRLF），解压后 `python -m tools.benchmark …`
+即可用——不依赖仓库其它目录。包里有 `tools/benchmark*.py`、五个委托实现模块（scaling/roofline/dataloading/
+batch/train-profile）及采样器、`game_engine/`、`players/`、`training/`、`evaluation/head_to_head.py`、
+`evaluation/benchmark_v1_baseline.json`、`docs/HARDWARE.md`、`models/bc_games_20261103_v3.pt`、`training/data/games_20261103_v3.npz`。
+**为什么**：服务器到货时要在那台机器上直接跑同一套基准，单独拷过去最容易漏文件（尤其 `evaluation/head_to_head.py` 和模型）。
+**验证**：解压到干净目录实跑 `list`、`run --preset quick`、`run --preset custom --modules train`、
+`scaling --configs 1 --games 4`、`compare` 全部通过；新增 `tests/test_benchmark_package.py` 3 条；测试 472 → **475**。
+
+---
+
 ## 2026-12-17（补）— 文档：扩展性测试档位对齐服务器的 56 核 / 112 线程
 
 **改了什么**：`docs/HARDWARE.md` 第六节的上机验收命令从 `--configs 1,2,4,8,16,32,64` 改为

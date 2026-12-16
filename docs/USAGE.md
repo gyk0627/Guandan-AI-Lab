@@ -272,6 +272,18 @@ exe 内是启发式 AI；神经网络策略需要 PyTorch，不打包。
 > `dataloading_test.py` / `batch_ablation.py` / `train_speed.py` 是上面委托子命令的实现模块，
 > `benchmark_suite.py` 是 `run` 五项模块的引擎——它们仍在 `tools/` 下，但**日常只从 `tools.benchmark` 进**。
 
+### 独立压缩包（给别的机器用）
+
+```powershell
+& .\.venv\Scripts\python.exe -X utf8 -m tools.package_benchmark
+# 产物：dist\GuanDan-Benchmark-v1.zip（约 84 MB、45 个文件：工具 + 引擎 + 基线 + 训练数据 + 模型）
+# 轻量版（不带数据和模型）：… package_benchmark --no-data --no-model
+```
+
+解压后进入 `GuanDan-Benchmark\`，`run_benchmark.bat` 或 `python -m tools.benchmark …` 都能直接跑，不依赖仓库其它目录。
+目标机器需要 Python 3.13 + numpy + torch（见包内 `requirements.txt`）；有 CUDA 自动用 GPU，没有则 CPU 可跑（推理模块会慢很多）。
+包内不含 `interface/`、`replay/`、测试与打包/发布脚本；数据与模型都在包里，`train` 模块可直接用。
+
 ## 9. 常见报错
 
 | 现象 | 原因 | 处理 |

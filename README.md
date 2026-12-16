@@ -132,7 +132,7 @@ python -m venv .venv
 
 | 指标 | 数值 | 条件 |
 |---|---|---|
-| 测试用例 | **472 通过** | `pytest tests -q`，约 40–80 秒 |
+| 测试用例 | **475 通过** | `pytest tests -q`，约 40–90 秒 |
 | 行为克隆验证一致率 | **0.7500** | 5000 局 / 478,895 决策，40 轮，batch 64 |
 | 神经网络 vs 启发式老师 | **53.00%** | 200 局（100 对）成对换座，`--level 2`，95% CI 46.09–59.80 |
 | 神经网络 vs 随机 | **93.00%** | 400 局，95% CI 90.07–95.11 |
@@ -155,7 +155,7 @@ GuanDan-AI-Lab/
 ├─ evaluation/           成对评估、基准报告
 ├─ interface/            本地网页对战、训练进度网页、exe 启动器
 ├─ tools/                统一基准入口、并行导出、打包、性能采样
-├─ tests/                472 个测试用例
+├─ tests/                475 个测试用例
 ├─ docs/                 规则、架构、数据格式、实验记录、测试说明
 ├─ models/               训练产物（.pt + 指标 JSON）
 └─ replay/               对局日志
@@ -174,6 +174,7 @@ GuanDan-AI-Lab/
 | 测试组织方式 | [docs/TESTING.md](docs/TESTING.md) |
 | 术语对照 | [docs/GLOSSARY.md](docs/GLOSSARY.md) |
 | 硬件选型与租用方案 | [docs/HARDWARE.md](docs/HARDWARE.md)、[docs/RENT_PLAN.md](docs/RENT_PLAN.md) |
+| 性能基准工具包 | `python -m tools.package_benchmark` 生成 `GuanDan-Benchmark-v1.zip`，用法见 [docs/USAGE.md](docs/USAGE.md) 第 8 节 |
 | 论文初稿与数字来源 | [docs/paper/draft.md](docs/paper/draft.md)、[docs/paper/NUMBERS.md](docs/paper/NUMBERS.md) |
 | 最近一次交接（v1.1 发布） | [docs/SESSION_2026-11-05.md](docs/SESSION_2026-11-05.md) |
 | 改动历史 | [CHANGELOG.md](CHANGELOG.md) |
