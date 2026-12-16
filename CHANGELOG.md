@@ -10,17 +10,19 @@
 ## 2026-12-17（工具）— 性能测试工具包打成独立压缩包
 
 **改了什么**：新增 `tools/package_benchmark.py`，把测速工具连同它依赖的引擎、模型、数据、基线打成一个 zip：
-`dist\GuanDan-Benchmark-v1.zip`（**83.6 MB、45 个文件**，含训练数据与模型；也可用 `--no-data --no-model` 出轻量版）。
-包内自带 `README.md`、`requirements.txt`、`run_benchmark.bat`（纯 ASCII + CRLF），解压后 `python -m tools.benchmark …`
+`dist\GuanDan-Benchmark-v1.zip`（**83.6 MB、46 个文件**，含训练数据与模型；也可用 `--no-data --no-model` 出轻量版）。
+包内自带 `README.md`、`requirements.txt`、`run_benchmark.bat`（纯 ASCII + CRLF）、`run_benchmark.sh`（纯 ASCII + LF），解压后 `python -m tools.benchmark …`
 即可用——不依赖仓库其它目录。包里有 `tools/benchmark*.py`、五个委托实现模块（scaling/roofline/dataloading/
 batch/train-profile）及采样器、`game_engine/`、`players/`、`training/`、`evaluation/head_to_head.py`、
 `evaluation/benchmark_v1_baseline.json`、`docs/HARDWARE.md`、`models/bc_games_20261103_v3.pt`、`training/data/games_20261103_v3.npz`。
 **为什么**：服务器到货时要在那台机器上直接跑同一套基准，单独拷过去最容易漏文件（尤其 `evaluation/head_to_head.py` 和模型）。
 **双击即用**：`run_benchmark.bat` 检测到没有 `.venv` 时会自己用系统 Python 建 `.venv`、`pip install -r requirements.txt`（失败会清掉半成品并提示）；不带参数默认跑 `run --preset standard --compare auto`，带 `--preset quick` 这类选项时自动补上 `run` 子命令（第一版漏了这一步，`run_benchmark.bat --preset quick` 会报 `invalid choice: 'quick'`，已修）。
+**Ubuntu 服务器**：包内另有 `run_benchmark.sh`（LF，`bash run_benchmark.sh` 同样自动建 `.venv`、装依赖，找不到 `python3` 会回退试 `python` 并校验版本 ≥3.10；缺 `python3-venv` 会给 apt 提示）；脚本里 `--preset quick` 这类首参也自动补 `run`。包内 README 新增第六节：**V100/P100 老卡要先装带 `sm_70` 的 torch**（本机实测 `torch 2.11.0+cu128` 的 arch 列表没有 `sm_70`；示例用 `--index-url https://download.pytorch.org/whl/cu126` 装旧版 torch，再 `torch.cuda.get_arch_list()` 确认含 `sm_70` 才能跑推理）。
 **验证**：解压到干净目录实跑 `list`、`run --preset quick`、`run --preset custom --modules train`、
 `scaling --configs 1 --games 4`、`compare` 全部通过；另在干净解压目录实测 `run_benchmark.bat --preset quick`（挂已有 venv）、
-`run_benchmark.bat list`、以及空目录下 `run_benchmark.bat list` 自动建 venv + 装 numpy（真实 pip，走镜像；沙箱内 ensurepip 被拦，属环境限制）。
-新增 `tests/test_benchmark_package.py` 3 条（含 launcher 自举与参数补全断言）；测试 472 → **475**。
+`run_benchmark.bat list`、以及空目录下 `run_benchmark.bat list` 自动建 venv + 装 numpy（真实 pip，走镜像；沙箱内 ensurepip 被拦，属环境限制）；
+`run_benchmark.sh` 同样实测：`bash -n` 通过、挂 venv 跑 `--preset quick` 通过、空目录 `bash run_benchmark.sh list` 自动建 venv + 装 numpy 通过（Git Bash）。
+新增 `tests/test_benchmark_package.py` 3 条（含 launcher 自举与参数补全断言、.sh 的 LF/ASCII 断言）；测试 472 → **475**。
 
 ---
 

@@ -276,14 +276,16 @@ exe 内是启发式 AI；神经网络策略需要 PyTorch，不打包。
 
 ```powershell
 & .\.venv\Scripts\python.exe -X utf8 -m tools.package_benchmark
-# 产物：dist\GuanDan-Benchmark-v1.zip（约 84 MB、45 个文件：工具 + 引擎 + 基线 + 训练数据 + 模型）
+# 产物：dist\GuanDan-Benchmark-v1.zip（约 84 MB、46 个文件：工具 + 引擎 + 基线 + 训练数据 + 模型 + 两个启动脚本）
 # 轻量版（不带数据和模型）：… package_benchmark --no-data --no-model
 ```
 
-解压后进入 `GuanDan-Benchmark\`，`run_benchmark.bat` 或 `python -m tools.benchmark …` 都能直接跑，不依赖仓库其它目录。
+解压后进入 `GuanDan-Benchmark\`，`run_benchmark.bat` / `run_benchmark.sh` 或 `python -m tools.benchmark …` 都能直接跑，不依赖仓库其它目录。
 **Windows 直接双击 `run_benchmark.bat`**：第一次会自动用系统 Python 建 `.venv`、装 `requirements.txt`（需 `python` 命令可用，Python 3.13）；
 不带参数默认跑 `standard` 并自动对比基线；`run_benchmark.bat --preset quick` 跑快速档（选项会自动补上 `run` 子命令）。
-目标机器需要 Python 3.13 + numpy + torch（见包内 `requirements.txt`）；有 CUDA 自动用 GPU，没有则 CPU 可跑（推理模块会慢很多）。
+**Ubuntu 服务器**：`bash run_benchmark.sh`（同样的自举逻辑；`--preset quick` 等选项自动补 `run`；缺 `python3-venv` 时提示 `sudo apt install python3-venv`）。
+目标机器需要 Python 3.10+（推荐 3.13）+ numpy + torch（见包内 `requirements.txt`）；有 CUDA 自动用 GPU，没有则 CPU 可跑（推理模块会慢很多）。
+**`V100` 老卡（`sm_70`）**：新版 `torch` 官方轮子已不带 `sm_70`（本机实测 `2.11.0+cu128` 的 arch 列表没有），要先按包内 README 第六节装带 `sm_70` 的 torch 再用，否则报 `no kernel image is available`。
 包内不含 `interface/`、`replay/`、测试与打包/发布脚本；数据与模型都在包里，`train` 模块可直接用。
 
 ## 9. 常见报错

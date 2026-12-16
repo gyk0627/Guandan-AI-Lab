@@ -115,6 +115,58 @@ echo Done. Press any key to close.
 pause
 """
 
+LAUNCHER_SH = """#!/bin/sh
+# GuanDan Benchmark: measure this machine (CPU sim, GPU inference, training, export, pipeline).
+# Usage:
+#   bash run_benchmark.sh                         # first run builds .venv, then standard suite + compare
+#   bash run_benchmark.sh --preset quick          # 20-second smoke test
+#   bash run_benchmark.sh scaling --configs 1,2,4,7,14,28,56,112 --games 60
+#   bash run_benchmark.sh list
+set -e
+cd "$(dirname "$0")"
+
+VENV_PY=".venv/bin/python"
+[ -f "$VENV_PY" ] || VENV_PY=".venv/Scripts/python.exe"
+
+if [ ! -f "$VENV_PY" ]; then
+  echo "[setup] No .venv found here. Creating one with the system Python..."
+  BASE_PY=""
+  for candidate in python3 python; do
+    if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c "import sys; assert sys.version_info >= (3, 10)" >/dev/null 2>&1; then
+      BASE_PY="$candidate"
+      break
+    fi
+  done
+  if [ -z "$BASE_PY" ]; then
+    echo "[ERROR] python3 (3.10+) not found. Install it first: sudo apt install python3 python3-venv python3-pip"
+    exit 1
+  fi
+  if ! "$BASE_PY" -m venv .venv; then
+    echo "[ERROR] Could not create .venv. On Ubuntu you may need: sudo apt install python3-venv"
+    rm -rf .venv
+    exit 1
+  fi
+  VENV_PY=".venv/bin/python"
+  [ -f "$VENV_PY" ] || VENV_PY=".venv/Scripts/python.exe"
+  echo "[setup] Installing numpy and torch into .venv, first time may take a few minutes..."
+  "$VENV_PY" -m pip install --upgrade pip >/dev/null 2>&1 || true
+  if ! "$VENV_PY" -m pip install -r requirements.txt; then
+    echo "[ERROR] pip install failed. Check network or proxy, then run this script again."
+    echo "[HINT] Old GPUs (V100/P100, sm_70/sm_60) need a matching torch build; see README section 6."
+    rm -rf .venv
+    exit 1
+  fi
+fi
+
+if [ "$#" -eq 0 ]; then
+  exec "$VENV_PY" -X utf8 -u -m tools.benchmark run --preset standard --compare auto
+fi
+case "$1" in
+  -*) exec "$VENV_PY" -X utf8 -u -m tools.benchmark run "$@" ;;
+  *)  exec "$VENV_PY" -X utf8 -u -m tools.benchmark "$@" ;;
+esac
+"""
+
 README = """# GuanDan Benchmark 测试工具包（v1）
 
 这是 GuanDan AI Lab 的「机器性能测试」独立包：把仓库里 `tools/benchmark.py` 那套测试入口
@@ -133,23 +185,25 @@ README = """# GuanDan Benchmark 测试工具包（v1）
 
 ## 二、怎么跑
 
-Linux 服务器（推荐）：
+Linux / Ubuntu 服务器（推荐，最简单的是一条命令）：
+
+```bash
+bash run_benchmark.sh                    # 第一次自动建 .venv 并装依赖，然后跑 standard + 对比基线（约 3 分钟）
+bash run_benchmark.sh --preset quick     # 20 秒体检：CPU 模拟 + GPU 推理
+bash run_benchmark.sh list               # 列出全部预设与子命令
+bash run_benchmark.sh scaling --configs 1,2,4,7,14,28,56,112 --games 60
+bash run_benchmark.sh roofline
+```
+
+等价的手动步骤（不想用脚本时）：
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt          # torch 的 CUDA 版按平台指引单独装
+pip install -r requirements.txt          # numpy + torch + psutil；V100 等老卡先看第六节
 python -m tools.benchmark list
-
-# 1) 20 秒体检：CPU 模拟 + GPU 推理（不需要数据）
 python -m tools.benchmark run --preset quick
-
-# 2) 完整五项：约 3 分钟，报告写到 evaluation/benchmark_*.json
 python -m tools.benchmark run --preset standard --compare auto
-
-# 3) 56 核服务器的重点：多进程自我对弈扩展性
 python -m tools.benchmark scaling --configs 1,2,4,7,14,28,56,112 --games 60
-
-# 4) 训练侧确认：算力 / 带宽 / launch 开销
 python -m tools.benchmark roofline
 ```
 
@@ -188,6 +242,21 @@ Windows：**双击 `run_benchmark.bat` 就行**——第一次它会自动用系
 - 基线是笔记本（18 逻辑核 + RTX 5060 Laptop 8GB）2026-11-03 的数，跨机器比只作量级参考；
   判定请按 `docs/HARDWARE.md` 的判据来。
 - 本包不含 interface/（人机对战界面、exe）、`replay/`、测试套件与自对弈大文件。
+
+## 六、老显卡（V100 / P100，sm_70 / sm_60）注意
+
+新版 PyTorch 的官方轮子已经不带老架构：本机实测 `torch 2.11.0+cu128` 的 `torch.cuda.get_arch_list()` 是
+`['sm_75','sm_80','sm_86','sm_90','sm_100','sm_120']`，**没有 `sm_70`（V100）也没有 `sm_60`（P100）**；
+直接 `pip install torch` 装到最新版，跑推理会报 `no kernel image is available for execution on the device`。
+
+8×V100 的机器请**先单独装带 sm_70 的 torch**，再跑脚本（`requirements.txt` 里的 `torch` 已满足，不会被升级）：
+
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cu126
+python3 -c "import torch; print(torch.__version__, torch.cuda.get_arch_list())"   # 输出里必须出现 sm_70
+```
+
+确认有 `sm_70` 之后，再 `bash run_benchmark.sh`（或手动 `pip install -r requirements.txt` 跳过已装的 torch）。
 """
 
 
@@ -200,7 +269,7 @@ def source_files() -> list[str]:
 
 
 def payload_files(with_data: bool = True, with_model: bool = True) -> list[str]:
-    """包内全部文件（仓库相对路径，含 README/requirements/launcher 三个生成物）。"""
+    """包内全部文件（仓库相对路径，含 README/requirements/launcher 四个生成物）。"""
     files = source_files()
     if with_model:
         files.append(MODEL_FILE)
@@ -219,6 +288,13 @@ def _write_launcher(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="ascii", newline="\r\n") as handle:
         handle.write(LAUNCHER)
+
+
+def _write_shell_launcher(path: Path) -> None:
+    """Linux/macOS 启动脚本：LF + 纯 ASCII（CRLF 的 sh 会报 `\r: command not found`）。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="ascii", newline="\n") as handle:
+        handle.write(LAUNCHER_SH)
 
 
 def build(output: Path = DEFAULT_OUT, with_data: bool = True, with_model: bool = True, keep: bool = False) -> dict:
@@ -249,8 +325,9 @@ def build(output: Path = DEFAULT_OUT, with_data: bool = True, with_model: bool =
     _write_text(staging / "README.md", README)
     _write_text(staging / "requirements.txt", REQUIREMENTS)
     _write_launcher(staging / "run_benchmark.bat")
+    _write_shell_launcher(staging / "run_benchmark.sh")
 
-    generated = {"README.md", "requirements.txt", "run_benchmark.bat"}
+    generated = {"README.md", "requirements.txt", "run_benchmark.bat", "run_benchmark.sh"}
     entries = sorted(
         path.relative_to(staging).as_posix()
         for path in staging.rglob("*")

@@ -56,16 +56,25 @@ def test_build_writes_a_zip_with_readme_requirements_and_ascii_launcher(workdir)
     with zipfile.ZipFile(out) as archive:
         names = set(archive.namelist())
         launcher = archive.read("GuanDan-Benchmark/run_benchmark.bat")
+        launcher_sh = archive.read("GuanDan-Benchmark/run_benchmark.sh")
         readme = archive.read("GuanDan-Benchmark/README.md").decode("utf-8")
 
     assert "GuanDan-Benchmark/tools/benchmark.py" in names
     assert "GuanDan-Benchmark/README.md" in names
     assert "GuanDan-Benchmark/requirements.txt" in names
     assert "GuanDan-Benchmark/run_benchmark.bat" in names
+    assert "GuanDan-Benchmark/run_benchmark.sh" in names
     assert "GuanDan-Benchmark/evaluation/benchmark_v1_baseline.json" in names
     # .bat 必须是纯 ASCII + CRLF（LF 的批处理在 cmd 下会被拆错）
     assert b"\r\n" in launcher
     assert all(byte < 128 for byte in launcher)
+    # .sh 必须是纯 ASCII + LF（CRLF 的 sh 会报 \r: command not found）
+    assert b"\r" not in launcher_sh
+    assert all(byte < 128 for byte in launcher_sh)
+    assert b"-m venv .venv" in launcher_sh
+    assert b"pip install -r requirements.txt" in launcher_sh
+    assert b"run --preset standard --compare auto" in launcher_sh
+    assert b'run "$@"' in launcher_sh
     # 双击即用：缺 venv 时自己建、自己装依赖；不带参数默认跑 standard 并对比基线；
     # 带 --preset quick 这类选项时自动补上 run 子命令
     assert b"python -m venv .venv" in launcher
