@@ -210,7 +210,7 @@ python -m tools.benchmark roofline
 Windows：**双击 `run_benchmark.bat` 就行**——第一次它会自动用系统 Python 建 `.venv`、装 `requirements.txt`（numpy + torch，可能要几分钟），之后直接跑。
 不带参数时默认跑 `run --preset standard --compare auto`（约 3 分钟，算完自动和基线对比）；
 想跑别的就带参数：`run_benchmark.bat --preset quick`、`run_benchmark.bat scaling --configs 1,2,4,7,14,28,56,112 --games 60`。
-前提是这台机器上装有 Python 3.13（命令 `python` 可用）；没有的话先装：https://www.python.org/downloads/
+前提是这台机器上装有 Python 3.10+（推荐 3.13；Ubuntu 24.04 自带的 3.12 也可）且命令 `python` 可用；没有的话先装：https://www.python.org/downloads/
 
 ## 三、预设与子命令
 
