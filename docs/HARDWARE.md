@@ -95,6 +95,8 @@ python -m tools.benchmark list
 python -m tools.benchmark run --preset full --compare evaluation/benchmark_v1_baseline.json
 
 # 2. CPU 扩展性（关键：决定该开多少进程/该买多少核）
+#    32 vCPU 的租用机：--configs 1,2,4,8,16,32
+#    自己的 56C/112T 服务器：--configs 1,2,4,7,14,28,56,112
 python -m tools.benchmark scaling --configs 1,2,4,8,16,32 --games 60
 
 # 3. 训练侧确认（算力 vs 带宽 vs launch 开销）
@@ -104,7 +106,7 @@ python -m tools.benchmark roofline
 python -m tools.benchmark run --preset standard --modules cpu,export,pipeline
 ```
 
-验收判据：
+验收判据（本表针对「32C 租用机 vs 96C」的选型；自己的 56C/112T 服务器见第六节）：
 - 若 scaling 在 32 进程处仍在上升 → **CPU 不够，值得上 96C**；
 - 若在 16~24 进程处拐平且 GPU 占用接近满 → **32C 足够，钱花在 GPU 上**；
 - 若 training epoch 时间没比笔记本快多少 → **先做 batch/CUDA Graphs，再谈换卡**。
@@ -150,8 +152,9 @@ python -m tools.benchmark run --preset standard --modules cpu,export,pipeline
 **对本项目意味着什么（诚实版）**：
 
 - 掼蛋训练**用不上这 8 张卡**：E17/E19 实测训练只占 0.34GB 显存、1.55% 算力，单卡绰绰有余；
-- 真正的收益在两处：①**112 线程**做大规模自我对弈（E16 显示本机 18 核在 4–8 进程就见顶，
-  服务器上能开更多进程到内存/调度墙为止）；②**LLM 推理/微调**这个新用途；
+- 真正的收益在两处：①**56 核 / 112 线程**做大规模自我对弈（自我对弈是单线程 Python 进程，
+  56 个物理核先按 56 个进程算；E16 显示本机 18 逻辑核在 4–8 进程就见顶，服务器上能开更多进程到内存/调度墙为止，
+  112 线程档只用来验证超线程有没有额外收益）；②**LLM 推理/微调**这个新用途；
 - 所以这台机器是「LLM 平台 + 数据工厂」，不是「掼蛋训练机」。别指望它让掼蛋模型变强，
   变强要靠数据和算法。
 
@@ -163,6 +166,13 @@ python -m tools.benchmark run --preset standard --modules cpu,export,pipeline
 
 **上机后要跑的三件事**（判据沿用第四节）：
 
-1. `python -m tools.benchmark scaling --configs 1,2,4,8,16,32,64 --games 60` —— 找并行拐点，决定开多少进程；
+1. `python -m tools.benchmark scaling --configs 1,2,4,7,14,28,56,112 --games 60` —— 找并行拐点，决定开多少进程。
+   **档位按这台机器对齐：2×8176 = 56 核 / 112 线程，所以取 7 的倍数（1,2,4,7,14,28,56,112），一档不多一档不少。**
+   看结果时的判据：
+   - 加速比在 28 → 56 仍明显上升 → 把常驻进程数定在 56 左右（物理核），再试 112 看超线程是否白赚；
+   - 在 28 前后就拐平 → 瓶颈不在核数（多半是内存带宽或调度），56 核也用不满，别再加核；
+   - 效率（加速比 ÷ 进程数）掉到 50% 以下的那一档，就是实际该开的进程数上限。
 2. `python -m tools.benchmark run --preset standard --compare auto` —— 与本机基线比，确认没买错；
 3. 8 卡一起跑一次自我对弈，看是否出现显存/带宽争用（单卡只需 0.34GB，理论无争用）。
+4. 数据导出用 `python -m tools.parallel_export --workers 28`（先 28，再试 56）；训练 `train_bc` 的数据准备是
+   单线程 Python，56 核对它没帮助——训练就看 batch 512 + CUDA Graphs 那套。
